@@ -7,11 +7,11 @@
   writeShellScript,
 }:
 let
-  version = "15.37.8880";
+  version = "16.58.9230";
 
   src = fetchurl {
     url = "https://resources.ninjarmm.com/development/ninjacontrol/${version}/ninjarmm-ncplayer-${version}_x86_64.rpm";
-    hash = "sha256-HQryXZXm6BgmqzsYCcXHQTwLYyChDMpdKrxk5G68C+o=";
+    hash = "sha256-vP+mVilfRH+mRWOlil5KOBvJetSRvqkyHc1s+otJ5lo=";
   };
 
   # Extract the single self-contained binary from the RPM.
