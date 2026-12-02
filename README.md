@@ -75,10 +75,44 @@ $ xdg-open 'ninjarmm://test'   # should launch the player
 
 The pinned `version` and `hash` live in [`package.nix`](./package.nix).
 
-1. Bump `version` to the new release.
-2. Set `hash = lib.fakeHash;` temporarily.
-3. Run `nix build .#ncplayer` — the error prints the real hash.
-4. Paste the real hash back into `package.nix`.
+### Finding the newest version
+
+NinjaOne publishes no release feed, and the download host has no "latest" URL
+(it returns 403). Use either of these:
+
+- **NinjaOne console:** open a device, choose **Remote Control → NinjaOne Remote**.
+  The "To connect, you must have NinjaOne Remote installed" panel lists
+  `Download for Linux (x64, RHEL/CentOS/Fedora) vX.Y.Z`, the current version.
+- **AUR:** [ninjarmm-ncplayer](https://aur.archlinux.org/packages/ninjarmm-ncplayer)
+  packages the same RPM. Its PKGBUILD has `pkgver` and an x86_64 `sha256sums` entry:
+
+  ```sh
+  curl -s 'https://aur.archlinux.org/cgit/aur.git/plain/PKGBUILD?h=ninjarmm-ncplayer' \
+    | grep -E '^pkgver|sha256sums_x86_64'
+  ```
+
+Confirm the RPM exists (expect `200`):
+
+```sh
+v=X.Y.Z
+curl -sI -o /dev/null -w '%{http_code}\n' \
+  "https://resources.ninjarmm.com/development/ninjacontrol/$v/ninjarmm-ncplayer-${v}_x86_64.rpm"
+```
+
+### Bumping
+
+1. Set `version` to the new release.
+2. Set `hash`. Either convert the AUR sha256, which also cross-checks the download:
+   `nix hash convert --hash-algo sha256 --to sri <aur-sha256>`. Or set
+   `hash = lib.fakeHash;` and let the build in step 3 print the real hash.
+3. Build. The package is unfree, so allow it:
+   `NIXPKGS_ALLOW_UNFREE=1 nix build --impure .#ncplayer`
+4. If you used `lib.fakeHash`, paste the real hash back into `package.nix` and
+   build again.
+5. On a major-version jump, compare the binary's `NEEDED` libraries with the
+   previous version
+   (`nix run nixpkgs#patchelf -- --print-needed <bin>/…/ncplayer`) and add any new
+   ones to the FHS env.
 
 If the extraction path inside the RPM changes, update the `installPhase` in
 `package.nix` (currently `opt/NinjaRemote/ncplayer/ncplayer`).
